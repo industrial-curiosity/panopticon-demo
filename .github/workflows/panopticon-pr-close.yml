@@ -1,0 +1,65 @@
+# Panopticon reusable PR-close workflow.
+#
+# Called by child repos on pull_request: closed (merged or abandoned). Deletes the matching
+# {repo}/{branch} branch in the instance repo — the branch is fully derived in-flight state, so
+# deletion is always safe. Pruning of orphaned branches beyond this trigger is deliberately
+# deferred (design non-goal).
+name: Panopticon PR close
+
+on:
+  workflow_call:
+    secrets:
+      instance_token:
+        required: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repo (for panopticon/config.json)
+        uses: actions/checkout@v7.0.1
+
+      - name: Delete instance branch for this PR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.instance_token }}
+        run: |
+          set -euo pipefail
+          if [ ! -f panopticon/config.json ]; then
+            echo "repo not Panopticon-initialized; nothing to clean up"
+            exit 0
+          fi
+          repo=$(python3 -c 'import json;print(json.load(open("panopticon/config.json"))["repo"])')
+          instance=$(python3 -c 'import json;print(json.load(open("panopticon/config.json"))["instance"])')
+          if [ -z "${GH_TOKEN:-}" ]; then
+            {
+              echo "## Panopticon instance-token mapping is stale"
+              echo "Run this from inside the child clone:"
+              echo '~~~bash'
+              echo "curl -fsSL https://raw.githubusercontent.com/industrial-curiosity/panopticon-ay-eye/main/install.py | PANOPTICON_INSTANCE='$instance' python3"
+              echo '~~~'
+              echo "Review and commit the generated changes, push them, then rerun or await CI."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Panopticon instance token is unavailable; see the step summary for the exact bootstrap command"
+            exit 1
+          fi
+          branch="$repo/${{ github.event.pull_request.head.ref }}"
+          status=$(gh api -X DELETE "repos/$instance/git/refs/heads/$branch" 2>&1) && {
+            echo "deleted instance branch $branch"
+            exit 0
+          }
+          if echo "$status" | grep -qi "Reference does not exist\|Not Found"; then
+            echo "instance branch $branch does not exist; nothing to delete"
+            exit 0
+          fi
+          {
+            echo "## Panopticon instance branch cleanup failed"
+            echo
+            echo "Could not delete \`$branch\` from \`$instance\`: $status"
+            echo
+            echo "Verify that the configured instance token can delete repository contents, then rerun this workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::Panopticon: could not delete instance branch $branch; see the step summary"
+          exit 1

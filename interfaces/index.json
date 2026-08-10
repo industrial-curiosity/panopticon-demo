@@ -1,5 +1,28 @@
 {
-  "conflicts": [],
+  "conflicts": [
+    {
+      "claims": [
+        {
+          "claimed_by": "panopticon-test-child-a",
+          "owner": {
+            "component": "api",
+            "repo": "panopticon-test-child-a"
+          }
+        },
+        {
+          "claimed_by": "panopticon-test-child-b",
+          "owner": {
+            "component": "orders-api",
+            "repo": "panopticon-test-child-b"
+          }
+        }
+      ],
+      "details": "repos ['panopticon-test-child-a', 'panopticon-test-child-b'] each claim ownership of 'orders-api' (rest)",
+      "name": "orders-api",
+      "reason": "ownership-dispute",
+      "type": "rest"
+    }
+  ],
   "interfaces": {
     "fulfillment-queue": [
       {
@@ -30,7 +53,16 @@
     ],
     "inventory-api": [
       {
-        "consumer": [],
+        "consumer": [
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "infra/services.yaml",
+              "src/clients/inventory.ts"
+            ]
+          }
+        ],
         "owner": {
           "component": "api",
           "repo": "panopticon-test-child-a"
@@ -74,6 +106,33 @@
         "type": "s3"
       }
     ],
+    "order-attachments-bucket": [
+      {
+        "consumer": [
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "src/storage/attachments.ts"
+            ]
+          }
+        ],
+        "owner": {
+          "component": "attachment-storage",
+          "repo": "panopticon-test-child-b"
+        },
+        "producer": [
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "infra/s3-buckets.yaml"
+            ]
+          }
+        ],
+        "type": "s3"
+      }
+    ],
     "order-events": [
       {
         "consumer": [
@@ -84,8 +143,20 @@
             ]
           }
         ],
-        "owner": null,
-        "producer": [],
+        "owner": {
+          "component": "order-event-publisher",
+          "repo": "panopticon-test-child-b"
+        },
+        "producer": [
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "src/events/kafka-topics.yaml",
+              "src/events/producer.ts"
+            ]
+          }
+        ],
         "type": "kafka"
       }
     ],
@@ -105,6 +176,35 @@
         "type": "rest"
       }
     ],
+    "order-processing-queue": [
+      {
+        "consumer": [
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "src/queue/processor.ts",
+              "src/queue/worker.ts"
+            ]
+          }
+        ],
+        "owner": {
+          "component": "order-processing-worker",
+          "repo": "panopticon-test-child-b"
+        },
+        "producer": [
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "infra/sqs-queues.yaml",
+              "src/queue/processor.ts"
+            ]
+          }
+        ],
+        "type": "sqs"
+      }
+    ],
     "orders-api": [
       {
         "consumer": [
@@ -116,16 +216,21 @@
             ]
           }
         ],
-        "owner": {
-          "component": "api",
-          "repo": "panopticon-test-child-a"
-        },
+        "owner": null,
         "producer": [
           {
             "extracted_by": "llm",
             "repo": "panopticon-test-child-a",
             "source_files": [
               "inventory/api/orders_routes.py"
+            ]
+          },
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "src/api/openapi.yaml",
+              "src/api/routes/orders.ts"
             ]
           }
         ],
@@ -146,6 +251,78 @@
         "owner": null,
         "producer": [],
         "type": "postgres"
+      }
+    ],
+    "shipping-api": [
+      {
+        "consumer": [
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "infra/services.yaml",
+              "src/clients/shipping.ts"
+            ]
+          }
+        ],
+        "owner": null,
+        "producer": [],
+        "type": "rest"
+      }
+    ],
+    "shipping-webhook": [
+      {
+        "consumer": [],
+        "owner": {
+          "component": "orders-api",
+          "repo": "panopticon-test-child-b"
+        },
+        "producer": [
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "src/api/routes/webhooks.ts"
+            ]
+          }
+        ],
+        "type": "webhook"
+      }
+    ],
+    "stripe-api": [
+      {
+        "consumer": [
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "infra/services.yaml",
+              "src/clients/stripe.ts"
+            ]
+          }
+        ],
+        "owner": null,
+        "producer": [],
+        "type": "rest"
+      }
+    ],
+    "stripe-webhook": [
+      {
+        "consumer": [],
+        "owner": {
+          "component": "orders-api",
+          "repo": "panopticon-test-child-b"
+        },
+        "producer": [
+          {
+            "extracted_by": "llm",
+            "repo": "panopticon-test-child-b",
+            "source_files": [
+              "src/api/routes/webhooks.ts"
+            ]
+          }
+        ],
+        "type": "webhook"
       }
     ],
     "warehouse-erp": [

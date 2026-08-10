@@ -3,6 +3,10 @@
 
 # Organization architecture
 
+## Detected interface conflicts
+
+- **`orders-api` (rest)** — ownership-dispute: repos ['panopticon-test-child-a', 'panopticon-test-child-b'] each claim ownership of 'orders-api' (rest) (repositories: `panopticon-test-child-a`, `panopticon-test-child-b`)
+
 ## panopticon-test-child-a
 
 See this repo's own diagram: [panopticon-test-child-a/architecture.md](panopticon-test-child-a/architecture.md)
@@ -12,29 +16,80 @@ graph LR
     repo_panopticon_test_child_a["panopticon-test-child-a"]
     repo_resource_fulfillment_queue_sqs["fulfillment-queue"]
     repo_panopticon_test_child_a -.-> repo_resource_fulfillment_queue_sqs
+    repo_panopticon_test_child_b["panopticon-test-child-b"]
     repo_resource_inventory_api_rest["inventory-api"]
     repo_panopticon_test_child_a -.-> repo_resource_inventory_api_rest
+    repo_resource_inventory_api_rest -.-> repo_panopticon_test_child_b
     repo_resource_inventory_snapshots_s3["inventory-snapshots"]
     repo_panopticon_test_child_a -.-> repo_resource_inventory_snapshots_s3
     repo_resource_order_events_kafka["order-events"]
+    repo_panopticon_test_child_b -.-> repo_resource_order_events_kafka
     repo_resource_order_events_kafka -.-> repo_panopticon_test_child_a
     repo_resource_order_processing_api_rest["order-processing-api"]
     repo_resource_order_processing_api_rest -.-> repo_panopticon_test_child_a
     repo_resource_orders_api_rest["orders-api"]
+    class repo_resource_orders_api_rest conflictResource
     repo_panopticon_test_child_a -.-> repo_resource_orders_api_rest
+    repo_resource_orders_api_rest -.-> repo_panopticon_test_child_b
     repo_resource_product_catalog_db_postgres["product-catalog-db"]
     repo_resource_product_catalog_db_postgres -.-> repo_panopticon_test_child_a
     repo_resource_warehouse_erp_rest["warehouse-erp"]
     repo_resource_warehouse_erp_rest -.-> repo_panopticon_test_child_a
+    classDef conflictResource fill:#fee2e2,stroke:#dc2626,color:#b91c1c,font-weight:bold
 ```
 
 | Kind | Name | Type/Ecosystem | Direction | Other repo | Other repo's role |
 | --- | --- | --- | --- | --- | --- |
 | interface | `fulfillment-queue` | sqs | produces/consumes | — | — |
-| interface | `inventory-api` | rest | produces | — | — |
+| interface | `inventory-api` | rest | produces | [panopticon-test-child-b](panopticon-test-child-b/architecture.md) | consumer |
 | interface | `inventory-snapshots` | s3 | produces/consumes | — | — |
-| interface | `order-events` | kafka | consumes | — | — |
+| interface | `order-events` | kafka | consumes | [panopticon-test-child-b](panopticon-test-child-b/architecture.md) | owner/producer |
 | interface | `order-processing-api` | rest | consumes | — | — |
-| interface | `orders-api` | rest | produces/consumes | — | — |
+| interface | 🔴 **`orders-api`** | rest | produces/consumes | [panopticon-test-child-b](panopticon-test-child-b/architecture.md) | producer |
 | interface | `product-catalog-db` | postgres | consumes | — | — |
 | interface | `warehouse-erp` | rest | consumes | — | — |
+
+## panopticon-test-child-b
+
+See this repo's own diagram: [panopticon-test-child-b/architecture.md](panopticon-test-child-b/architecture.md)
+
+```mermaid
+graph LR
+    repo_panopticon_test_child_b["panopticon-test-child-b"]
+    repo_panopticon_test_child_a["panopticon-test-child-a"]
+    repo_resource_inventory_api_rest["inventory-api"]
+    repo_panopticon_test_child_a -.-> repo_resource_inventory_api_rest
+    repo_resource_inventory_api_rest -.-> repo_panopticon_test_child_b
+    repo_resource_order_attachments_bucket_s3["order-attachments-bucket"]
+    repo_panopticon_test_child_b -.-> repo_resource_order_attachments_bucket_s3
+    repo_resource_order_events_kafka["order-events"]
+    repo_panopticon_test_child_b -.-> repo_resource_order_events_kafka
+    repo_resource_order_events_kafka -.-> repo_panopticon_test_child_a
+    repo_resource_order_processing_queue_sqs["order-processing-queue"]
+    repo_panopticon_test_child_b -.-> repo_resource_order_processing_queue_sqs
+    repo_resource_orders_api_rest["orders-api"]
+    class repo_resource_orders_api_rest conflictResource
+    repo_panopticon_test_child_b -.-> repo_resource_orders_api_rest
+    repo_resource_orders_api_rest -.-> repo_panopticon_test_child_a
+    repo_resource_shipping_api_rest["shipping-api"]
+    repo_resource_shipping_api_rest -.-> repo_panopticon_test_child_b
+    repo_resource_shipping_webhook_webhook["shipping-webhook"]
+    repo_panopticon_test_child_b -.-> repo_resource_shipping_webhook_webhook
+    repo_resource_stripe_api_rest["stripe-api"]
+    repo_resource_stripe_api_rest -.-> repo_panopticon_test_child_b
+    repo_resource_stripe_webhook_webhook["stripe-webhook"]
+    repo_panopticon_test_child_b -.-> repo_resource_stripe_webhook_webhook
+    classDef conflictResource fill:#fee2e2,stroke:#dc2626,color:#b91c1c,font-weight:bold
+```
+
+| Kind | Name | Type/Ecosystem | Direction | Other repo | Other repo's role |
+| --- | --- | --- | --- | --- | --- |
+| interface | `inventory-api` | rest | consumes | [panopticon-test-child-a](panopticon-test-child-a/architecture.md) | owner/producer |
+| interface | `order-attachments-bucket` | s3 | produces/consumes | — | — |
+| interface | `order-events` | kafka | produces | [panopticon-test-child-a](panopticon-test-child-a/architecture.md) | consumer |
+| interface | `order-processing-queue` | sqs | produces/consumes | — | — |
+| interface | 🔴 **`orders-api`** | rest | produces | [panopticon-test-child-a](panopticon-test-child-a/architecture.md) | producer/consumer |
+| interface | `shipping-api` | rest | consumes | — | — |
+| interface | `shipping-webhook` | webhook | produces | — | — |
+| interface | `stripe-api` | rest | consumes | — | — |
+| interface | `stripe-webhook` | webhook | produces | — | — |
